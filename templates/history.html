@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="dashboard-header">
+    <h1>Prediction History</h1>
+    <p>Review your past soil analysis and recommended crops.</p>
+</div>
+
+<div class="history-container glassmorphism">
+    <table class="history-table">
+        <thead>
+            <tr>
+                <th>Date</th>
+                <th>Nitrogen</th>
+                <th>Phosphorus</th>
+                <th>Potassium</th>
+                <th>Temp (°C)</th>
+                <th>Humidity (%)</th>
+                <th>pH</th>
+                <th>Rainfall (mm)</th>
+                <th>Predicted Crop</th>
+                <th>Confidence</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for record in records %}
+            <tr>
+                <td>{{ record.timestamp.strftime('%Y-%m-%d %H:%M') }}</td>
+                <td>{{ record.n }}</td>
+                <td>{{ record.p }}</td>
+                <td>{{ record.k }}</td>
+                <td>{{ record.temperature }}</td>
+                <td>{{ record.humidity }}</td>
+                <td>{{ record.ph }}</td>
+                <td>{{ record.rainfall }}</td>
+                <td class="highlight-cell">{{ record.predicted_crop | capitalize }}</td>
+                <td>{{ record.confidence | round(2) }}%</td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="10" class="no-data">No history found. Go to Predict Crop to make your first analysis!</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

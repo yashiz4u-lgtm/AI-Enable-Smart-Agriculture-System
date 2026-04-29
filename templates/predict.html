@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="dashboard-header align-between">
+    <div>
+        <h1>Crop Predictor</h1>
+        <p>Enter soil parameters and environmental data to find the best crop.</p>
+    </div>
+    <div class="weather-widget glassmorphism">
+        <label style="font-size:0.8rem; margin-bottom:5px; display:block;">Location Autocomplete</label>
+        <div class="input-group-row">
+            <input type="text" id="cityInput" placeholder="Enter City (e.g., London)">
+            <button id="fetchWeatherBtn" class="btn btn-secondary"><i class="fa-solid fa-location-dot"></i> Get Data</button>
+        </div>
+        <small id="weatherStatus"></small>
+    </div>
+</div>
+
+<div class="prediction-container">
+    <div class="form-card glassmorphism">
+        <form id="predictForm" class="grid-form">
+            <div class="form-section">
+                <h3>Soil Parameters</h3>
+                <div class="input-group">
+                    <label>Nitrogen (N) Content</label>
+                    <input type="number" step="any" id="n_val" placeholder="e.g. 50" required>
+                </div>
+                <div class="input-group">
+                    <label>Phosphorous (P) Content</label>
+                    <input type="number" step="any" id="p_val" placeholder="e.g. 50" required>
+                </div>
+                <div class="input-group">
+                    <label>Potassium (K) Content</label>
+                    <input type="number" step="any" id="k_val" placeholder="e.g. 50" required>
+                </div>
+                <div class="input-group">
+                    <label>Soil pH Level</label>
+                    <input type="number" step="0.1" id="ph_val" placeholder="e.g. 6.5" required>
+                </div>
+            </div>
+
+            <div class="form-section">
+                <h3>Environmental Factors</h3>
+                <div class="input-group">
+                    <label>Temperature (°C)</label>
+                    <input type="number" step="any" id="temp_val" placeholder="e.g. 25" required>
+                </div>
+                <div class="input-group">
+                    <label>Humidity (%)</label>
+                    <input type="number" step="any" id="hum_val" placeholder="e.g. 60" required>
+                </div>
+                <div class="input-group">
+                    <label>Rainfall (mm)</label>
+                    <input type="number" step="any" id="rain_val" placeholder="e.g. 150" required>
+                </div>
+                
+                <!-- Map Container for Leaflet -->
+                <label style="display:block; margin-top:15px; font-size: 0.9rem; color: var(--text-secondary);">Or click on the map to select a location</label>
+                <div id="weatherMap" style="height: 200px; width: 100%; border-radius: 8px; margin-top: 5px; z-index: 1;"></div>
+            </div>
+
+            <div class="form-actions full-width">
+                <button type="submit" class="btn btn-primary btn-run" id="submitBtn">
+                    Predict Optimal Crop <i class="fa-solid fa-wand-magic-sparkles"></i>
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <div class="result-card glassmorphism" id="resultContainer" style="display: none;">
+        <div class="align-between" style="border-bottom: 1px solid var(--border-color); padding-bottom: 10px; margin-bottom: 15px;">
+            <h3 style="margin: 0;">AI Prediction Report</h3>
+            <button id="exportPdfBtn" class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.8rem;"><i class="fa-solid fa-file-pdf"></i> PDF</button>
+        </div>
+        
+        <div id="pdfContentArea">
+            <div class="result-main">
+                <div class="crop-icon"><i class="fa-solid fa-wheat-awn"></i></div>
+                <h5>TOP RECOMMENDATION</h5>
+                <h2 id="predictedCrop">Wheat</h2>
+                <div class="confidence">Machine Confidence: <span id="confidenceScore">90%</span></div>
+            </div>
+            
+            <div class="alternative-crops">
+                <h5>ALTERNATIVE MATCHES</h5>
+                <div id="altCropList">
+                    <!-- Populated via Javascript -->
+                </div>
+            </div>
+            
+            <div class="recommendation-box" style="margin-top: 20px;">
+                <h4><i class="fa-solid fa-scale-balanced"></i> Fertilizer Analysis & Action Plan</h4>
+                <p id="recommendationText">Consider using urea...</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/predict.js') }}"></script>
+{% endblock %}

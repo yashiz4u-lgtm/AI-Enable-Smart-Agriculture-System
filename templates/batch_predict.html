@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="dashboard-header">
+    <h1>Batch Crop Predictor <i class="fa-solid fa-vial"></i></h1>
+    <p>Upload a CSV file containing multiple plots to get predictions all at once.</p>
+</div>
+
+<div class="batch-upload-zone glassmorphism" id="dropArea">
+    <i class="fa-solid fa-cloud-arrow-up cloud-icon"></i>
+    <h3>Drag and Drop your CSV file here</h3>
+    <p>or</p>
+    <label for="fileInput" class="btn btn-primary btn-upload">Browse Files</label>
+    <input type="file" id="fileInput" accept=".csv" style="display: none;">
+    <div id="uploadStatus" class="upload-status"></div>
+</div>
+
+<div class="batch-results-container glassmorphism" id="batchResultsContainer" style="display: none;">
+    <div class="align-between" style="margin-bottom: 20px;">
+        <h3>Batch Prediction Results</h3>
+        <button class="btn btn-secondary" id="downloadCsvBtn">
+            <i class="fa-solid fa-download"></i> Download CSV
+        </button>
+    </div>
+    
+    <div class="table-responsive">
+        <table class="history-table" id="batchTable">
+            <thead>
+                <tr>
+                    <th>N</th>
+                    <th>P</th>
+                    <th>K</th>
+                    <th>Temp</th>
+                    <th>Hum</th>
+                    <th>pH</th>
+                    <th>Rain</th>
+                    <th style="color: var(--accent);">Predicted Crop</th>
+                    <th>Recommendation</th>
+                </tr>
+            </thead>
+            <tbody>
+                <!-- Populated via JS -->
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", () => {
+        const fileInput = document.getElementById("fileInput");
+        const dropArea = document.getElementById("dropArea");
+        const uploadStatus = document.getElementById("uploadStatus");
+        const batchResultsContainer = document.getElementById("batchResultsContainer");
+        const batchTableBody = document.querySelector("#batchTable tbody");
+        const downloadCsvBtn = document.getElementById("downloadCsvBtn");
+        
+        let latestCsvData = null;
+
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            dropArea.addEventListener(eventName, preventDefaults, false);
+        });
+
+        function preventDefaults(e) { e.preventDefault(); e.stopPropagation(); }
+
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropArea.addEventListener(eventName, () => dropArea.classList.add('highlight'), false);
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+            dropArea.addEventListener(eventName, () => dropArea.classList.remove('highlight'), false);
+        });
+
+        dropArea.addEventListener('drop', (e) => {
+            let dt = e.dataTransfer;
+            let files = dt.files;
+            handleFiles(files);
+        }, false);
+
+        fileInput.addEventListener('change', (e) => handleFiles(e.target.files));
+
+        function handleFiles(files) {
+            if (files.length === 0) return;
+            const file = files[0];
+            if (!file.name.endsWith('.csv')) {
+                uploadStatus.innerHTML = "<span style='color:var(--danger);'>Please upload a valid CSV file.</span>";
+                return;
+            }
+            uploadFile(file);
+        }
+
+        async function uploadFile(file) {
+            uploadStatus.innerHTML = "<span style='color:#ccc;'><i class='fa-solid fa-spinner fa-spin'></i> Processing batch...</span>";
+            
+            const formData = new FormData();
+            formData.append('file', file);
+            
+            try {
+                const response = await fetch("{{ url_for('batch_predict') }}", {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                if (data.error) {
+                    uploadStatus.innerHTML = `<span style='color:var(--danger);'>Error: ${data.error}</span>`;
+                } else {
+                    uploadStatus.innerHTML = `<span style='color:var(--accent);'>Success! Processed ${data.table_data.length} records.</span>`;
+                    latestCsvData = data.csv_contents;
+                    populateTable(data.table_data);
+                    batchResultsContainer.style.display = "block";
+                }
+            } catch(e) {
+                uploadStatus.innerHTML = `<span style='color:var(--danger);'>An error occurred during upload.</span>`;
+            }
+        }
+
+        function populateTable(rows) {
+            batchTableBody.innerHTML = '';
+            // Display max 50 rows to not crash browser
+            const displayRows = rows.slice(0, 50);
+            displayRows.forEach(row => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${row.N}</td>
+                    <td>${row.P}</td>
+                    <td>${row.K}</td>
+                    <td>${row.temperature}</td>
+                    <td>${row.humidity}</td>
+                    <td>${row.ph}</td>
+                    <td>${row.rainfall}</td>
+                    <td class="highlight-cell">${row['Predicted Crop']}</td>
+                    <td style="font-size: 0.8rem; color: #aaa;">${row['Fertilizer Recommendation']}</td>
+                `;
+                batchTableBody.appendChild(tr);
+            });
+            if (rows.length > 50) {
+                batchTableBody.innerHTML += `<tr><td colspan="9" style="text-align:center;">Showing 50 of ${rows.length} rows. Please download the CSV to see all.</td></tr>`;
+            }
+        }
+
+        downloadCsvBtn.addEventListener('click', () => {
+            if(!latestCsvData) return;
+            const blob = new Blob([latestCsvData], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.setAttribute('hidden', '');
+            a.setAttribute('href', url);
+            a.setAttribute('download', 'agri_batch_predictions.csv');
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        });
+    });
+</script>
+{% endblock %}

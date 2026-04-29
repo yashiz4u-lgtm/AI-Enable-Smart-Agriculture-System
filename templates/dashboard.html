@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="dashboard-header align-between">
+    <div>
+        <h1>Welcome, {{ current_user.username }}</h1>
+        <p>Here is your smart agriculture overview.</p>
+    </div>
+    <div style="background: rgba(16, 185, 129, 0.15); border: 1px solid var(--accent); padding: 8px 16px; border-radius: 20px; font-size: 0.9rem; font-weight: 600;">
+        <i class="fa-solid fa-brain" style="color: var(--accent); margin-right: 5px;"></i> AI Model Accuracy: {{ model_metadata.accuracy }}%
+    </div>
+</div>
+
+<div class="dashboard-grid">
+    <!-- Stat Cards -->
+    <div class="stat-card glassmorphism">
+        <div class="stat-icon"><i class="fa-solid fa-leaf"></i></div>
+        <div class="stat-info">
+            <h3>Recent Prediction</h3>
+            <p>{% if history %}{{ history[0].predicted_crop | capitalize }}{% else %}No Data{% endif %}</p>
+        </div>
+    </div>
+    <div class="stat-card glassmorphism">
+        <div class="stat-icon"><i class="fa-solid fa-droplet"></i></div>
+        <div class="stat-info">
+            <h3>Recent Moisture</h3>
+            <p>{% if history %}{{ history[0].humidity }}%{% else %}--{% endif %}</p>
+        </div>
+    </div>
+    <div class="stat-card glassmorphism">
+        <div class="stat-icon"><i class="fa-solid fa-temperature-half"></i></div>
+        <div class="stat-info">
+            <h3>Recent Temp</h3>
+            <p>{% if history %}{{ history[0].temperature }}°C{% else %}--{% endif %}</p>
+        </div>
+    </div>
+    <div class="stat-card glassmorphism">
+        <div class="stat-icon"><i class="fa-solid fa-flask"></i></div>
+        <div class="stat-info">
+            <h3>Recent pH</h3>
+            <p>{% if history %}{{ history[0].ph }}{% else %}--{% endif %}</p>
+        </div>
+    </div>
+
+    <!-- Charts -->
+    <div class="chart-container glassmorphism" style="grid-column: span 1;">
+        <h2><i class="fa-solid fa-chart-column"></i> Environmental</h2>
+        <canvas id="envChart"></canvas>
+    </div>
+    <div class="chart-container glassmorphism" style="grid-column: span 1;">
+        <h2><i class="fa-solid fa-chart-pie"></i> Soil NPK Input</h2>
+        <canvas id="npkChart"></canvas>
+    </div>
+    <div class="chart-container glassmorphism" style="grid-column: span 2;">
+        <h2><i class="fa-solid fa-bullseye"></i> Actual vs Optimal NPK </h2>
+        <canvas id="radarChart"></canvas>
+    </div>
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        {% if history %}
+            const currentNPK = [{{ history[0].n }}, {{ history[0].p }}, {{ history[0].k }}];
+            const idealNPK = {{ ideal_npk | tojson }};
+
+            const envData = {
+                labels: ['Temp (°C)', 'Hum (%)', 'Rain (mm)'],
+                datasets: [{
+                    label: 'Latest Parameters',
+                    data: [{{ history[0].temperature }}, {{ history[0].humidity }}, {{ history[0].rainfall }}],
+                    backgroundColor: [
+                        'rgba(255, 99, 132, 0.6)',
+                        'rgba(54, 162, 235, 0.6)',
+                        'rgba(75, 192, 192, 0.6)'
+                    ],
+                    borderColor: [
+                        'rgba(255, 99, 132, 1)',
+                        'rgba(54, 162, 235, 1)',
+                        'rgba(75, 192, 192, 1)'
+                    ],
+                    borderWidth: 1,
+                    borderRadius: 5
+                }]
+            };
+
+            const npkData = {
+                labels: ['Nitrogen', 'Phosphorus', 'Potassium'],
+                datasets: [{
+                    label: 'Latest NPK',
+                    data: currentNPK,
+                    backgroundColor: [
+                        'rgba(153, 102, 255, 0.6)',
+                        'rgba(255, 159, 64, 0.6)',
+                        'rgba(255, 206, 86, 0.6)'
+                    ],
+                    borderColor: [
+                        'rgba(153, 102, 255, 1)',
+                        'rgba(255, 159, 64, 1)',
+                        'rgba(255, 206, 86, 1)'
+                    ],
+                    borderWidth: 1
+                }]
+            };
+
+            const radarData = {
+                labels: ['Nitrogen', 'Phosphorus', 'Potassium'],
+                datasets: [{
+                    label: 'Your Soil Input',
+                    data: currentNPK,
+                    fill: true,
+                    backgroundColor: 'rgba(54, 162, 235, 0.2)',
+                    borderColor: 'rgb(54, 162, 235)',
+                    pointBackgroundColor: 'rgb(54, 162, 235)',
+                    pointBorderColor: '#fff',
+                    pointHoverBackgroundColor: '#fff',
+                    pointHoverBorderColor: 'rgb(54, 162, 235)'
+                }, {
+                    label: 'Ideal for ' + '{{ history[0].predicted_crop | capitalize }}',
+                    data: idealNPK,
+                    fill: true,
+                    backgroundColor: 'rgba(16, 185, 129, 0.2)',
+                    borderColor: 'rgb(16, 185, 129)',
+                    pointBackgroundColor: 'rgb(16, 185, 129)',
+                    pointBorderColor: '#fff',
+                    pointHoverBackgroundColor: '#fff',
+                    pointHoverBorderColor: 'rgb(16, 185, 129)'
+                }]
+            };
+
+            const ctxEnv = document.getElementById('envChart').getContext('2d');
+            new Chart(ctxEnv, { type: 'bar', data: envData, options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.1)' }, ticks: { color: '#ccc' } }, x: { grid: { display: false }, ticks: { color: '#ccc' } } } } });
+
+            const ctxNpk = document.getElementById('npkChart').getContext('2d');
+            new Chart(ctxNpk, { type: 'doughnut', data: npkData, options: { responsive: true, plugins: { legend: { position: 'bottom', labels: { color: '#ccc' } } } } });
+
+            const ctxRadar = document.getElementById('radarChart').getContext('2d');
+            new Chart(ctxRadar, { type: 'radar', data: radarData, options: { responsive: true, elements: { line: { borderWidth: 3 } }, scales: { r: { angleLines: { color: 'rgba(255, 255, 255, 0.2)' }, grid: { color: 'rgba(255, 255, 255, 0.2)' }, pointLabels: { color: '#ccc', font: { size: 12 } }, ticks: { display: false } } }, plugins: { legend: { labels: { color: '#ccc' } } } } });
+
+        {% else %}
+            document.querySelectorAll('.chart-container canvas').forEach(canvas => {
+                canvas.parentElement.innerHTML += '<p class="no-data" style="text-align:center; padding: 40px; color: var(--text-secondary);">No data available. Make a prediction first.</p>';
+                canvas.style.display = 'none';
+            });
+        {% endif %}
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="auth-wrapper">
+    <div class="auth-card glassmorphism">
+        <h2 class="auth-title">Create Account</h2>
+        <p class="auth-subtitle">Join AgriAI and optimize your farming.</p>
+        
+        <form method="POST" action="{{ url_for('register') }}" class="auth-form">
+            <div class="input-group">
+                <i class="fa-solid fa-user-plus"></i>
+                <input type="text" name="username" placeholder="Choose a Username" required>
+            </div>
+            <div class="input-group">
+                <i class="fa-solid fa-lock"></i>
+                <input type="password" name="password" placeholder="Create a Password" required>
+            </div>
+            
+            <button type="submit" class="btn btn-primary btn-block">
+                Sign Up <i class="fa-solid fa-arrow-right"></i>
+            </button>
+        </form>
+        
+        <div class="auth-footer">
+            <p>Already have an account? <a href="{{ url_for('login') }}" class="auth-link">Login Here</a></p>
+        </div>
+    </div>
+</div>
+{% endblock %}
